@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Vercel CLI local state
+.vercel/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+  <!-- ============ SEO: Title & Description ============ -->
+  <title>Random Pokemon Generator - Free Random Pokemon Picker</title>
+  <meta name="description" content="Free random Pokemon generator. Pick instantly from all 1025 Pokemon across 9 generations, with official artwork, name, and type tags. No signup needed, works on mobile." />
+
+  <!-- ============ SEO: Canonical (placeholder, replace after deploy) ============ -->
+  <link rel="canonical" href="https://xxx.vercel.app/" />
+
+  <!-- ============ SEO: Open Graph ============ -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Random Pokemon Generator - Free Random Pokemon Picker" />
+  <meta property="og:description" content="Generate a random Pokemon instantly from all 1025 Pokemon across 9 generations. Official image, name, and type tags. Free, no login, mobile-friendly." />
+  <meta property="og:url" content="https://xxx.vercel.app/" />
+
+  <!-- ============ SEO: JSON-LD structured data (WebApplication) ============ -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Random Pokemon Generator",
+    "url": "https://xxx.vercel.app/",
+    "description": "Free instant tool that generates a random Pokemon with official artwork, name, and type tags.",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+
+  <!-- ============ Favicon: tiny inline pokeball (no extra request) ============ -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23fff' stroke='%23222' stroke-width='8'/%3E%3Cpath d='M4 50 h92 a46 46 0 0 1 -92 0 z' fill='%23e3350d'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%23fff' stroke='%23222' stroke-width='8'/%3E%3C/svg%3E" />
+
+  <!-- ============ Inline styles (single-file, mobile-first) ============ -->
+  <style>
+    /* Minimal reset, no framework */
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f4f6fb;
+      color: #1f2430;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .wrap { width: 100%; max-width: 520px; margin: 0 auto; padding: 0 20px; }
+
+    /* ===== Header ===== */
+    header { padding: 40px 0 8px; text-align: center; }
+    h1 { font-size: 1.6rem; line-height: 1.25; letter-spacing: -0.02em; }
+    header p { margin-top: 6px; color: #5a6272; font-size: 0.95rem; }
+
+    /* ===== Main tool card ===== */
+    main { flex: 1; }
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px 20px 24px;
+      margin: 18px 0 8px;
+      box-shadow: 0 4px 20px rgba(20, 30, 70, 0.08);
+      text-align: center;
+    }
+    /* Pokemon image area */
+    .stage {
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    #pokemon-image {
+      width: 200px;
+      height: 200px;
+      image-rendering: auto;
+      /* fade-in when a new sprite loads */
+      animation: fadein 0.25s ease;
+    }
+    @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+    #pokemon-name {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 4px 0 12px;
+    }
+
+    /* Type tags */
+    #pokemon-types { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 30px; margin-bottom: 20px; }
+    .type-tag {
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    /* ===== Generate button (large, touch-friendly) ===== */
+    #generate-btn {
+      display: block;
+      width: 100%;
+      padding: 16px 20px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      background: #e3350d; /* pokeball red */
+      border: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    #generate-btn:active { transform: scale(0.97); background: #c22d0a; }
+    #generate-btn:focus-visible { outline: 3px solid #1f2430; outline-offset: 2px; }
+
+    .count {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #6b7384;
+    }
+
+    /* ===== SEO text section (static HTML, crawler-visible) ===== */
+    .about { padding: 28px 0 12px; }
+    .about h2 { font-size: 1.15rem; margin-bottom: 10px; }
+    .about p { color: #3d4452; font-size: 0.95rem; }
+
+    /* ===== Footer ===== */
+    footer { padding: 20px 0 36px; text-align: center; font-size: 0.8rem; color: #8a92a3; }
+  </style>
+</head>
+<body>
+  <!-- ============ Header: brand + H1 with exact keyword ============ -->
+  <header class="wrap">
+    <h1>Random Pokemon Generator</h1>
+    <p>Click once to meet a random Pokemon — instantly.</p>
+  </header>
+
+  <!-- ============ Main: the tool ============ -->
+  <main class="wrap">
+    <section class="card" aria-labelledby="pokemon-name">
+      <div class="stage">
+        <!-- Official artwork, 200x200, direct CDN link. src set by JS on load. -->
+        <img id="pokemon-image" width="200" height="200" alt="A random Pokemon will appear here" />
+      </div>
+      <div id="pokemon-name"></div>
+      <div id="pokemon-types" aria-label="Type tags"></div>
+
+      <!-- Generates a random Pokemon (1-1025, all 9 generations) -->
+      <button id="generate-btn" type="button">Generate Random Pokemon</button>
+      <p class="count">Generated this visit: <span id="generated-count">0</span></p>
+    </section>
+
+    <!-- ============ Crawler-visible description (NOT JS-rendered) ============ -->
+    <section class="about wrap">
+      <h2>About Random Pokemon Generator</h2>
+      <p>Random Pokemon Generator is a free tool that gives you a random Pokemon with a single click. It draws from all
+      1025 Pokemon across the first nine generations, showing the official artwork, the Pokemon name, and its elemental
+      types in color-coded tags. Press <strong>Generate Random Pokemon</strong> and a brand-new Pokemon appears
+      instantly — no signup, no downloads, and no limits. It works on any phone, tablet, or computer right in your
+      browser. Use it for surprise Pokemon challenges, nuzlocke encounters, drawing prompts, or just to discover a
+      Pokemon you have never met. Every click is a fresh random encounter, so keep going until you find your favorite.</p>
+    </section>
+  </main>
+
+  <!-- ============ Footer ============ -->
+  <footer class="wrap">
+    <p>Random Pokemon Generator — a free, instant Pokemon picker. Not affiliated with Nintendo or The Pokemon Company.</p>
+  </footer>
+
+  <!-- ============ Inline script (single-file, no dependencies) ============ -->
+  <script>
+    (function () {
+      "use strict";
+
+      // ----- Constants -----
+      var TOTAL_POKEMON = 1025;            // National Dex, generations 1-9
+      var ARTWORK = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{id}.png";
+      var API = "https://pokeapi.co/api/v2/pokemon/{id}";
+
+      // 18 Pokemon type colors (official palette)
+      var TYPE_COLORS = {
+        normal:   "#A8A77A",
+        fire:     "#EE8130",
+        water:    "#6390F0",
+        electric: "#F7D02C",
+        grass:    "#7AC74C",
+        ice:      "#96D9D6",
+        fighting: "#C22E28",
+        poison:   "#A33EA1",
+        ground:   "#E2BF65",
+        flying:   "#A98FF3",
+        psychic:  "#F95587",
+        bug:      "#A6B91A",
+        rock:     "#B6A136",
+        ghost:    "#735797",
+        dragon:   "#6F35FC",
+        dark:     "#705746",
+        steel:    "#B7B7CE",
+        fairy:    "#D685AD"
+      };
+
+      // ----- DOM references -----
+      var image = document.getElementById("pokemon-image");
+      var nameEl = document.getElementById("pokemon-name");
+      var typesEl = document.getElementById("pokemon-types");
+      var btn = document.getElementById("generate-btn");
+      var counterEl = document.getElementById("generated-count");
+
+      var count = 0;   // Pokemon generated on this page visit
+
+      // Uppercase first letter: "charizard" -> "Charizard"
+      function cap(str) {
+        return str.charAt(0).toUpperCase() + str.slice(1);
+      }
+
+      // Render a random Pokemon (image instantly, name/types after fetch)
+      function generate() {
+        var id = Math.floor(Math.random() * TOTAL_POKEMON) + 1;
+
+        // 1. Show official artwork immediately — direct CDN link, no API needed
+        image.src = ARTWORK.replace("{id}", id);
+        image.alt = "Official artwork of Pokemon #" + id;
+
+        // 2. Reset text while the API responds
+        nameEl.textContent = "";
+        typesEl.innerHTML = "";
+
+        // 3. Fetch name + types from PokeAPI
+        fetch(API.replace("{id}", id))
+          .then(function (res) { if (!res.ok) throw new Error("API error"); return res.json(); })
+          .then(function (data) {
+            nameEl.textContent = cap(data.name);
+            typesEl.innerHTML = data.types.map(function (t) {
+              var key = t.type.name;
+              var color = TYPE_COLORS[key] || "#999999";   // fallback grey for any unknown type
+              return '<span class="type-tag" style="background:' + color + '">' + cap(key) + "</span>";
+            }).join("");
+          })
+          .catch(function () {
+            // Network/API hiccup: keep the image, label by number instead of blank
+            nameEl.textContent = "Pokemon #" + id;
+          });
+
+        // 4. Update counter + button label after the first generation
+        count++;
+        counterEl.textContent = count;
+        btn.textContent = "Generate Another Pokemon";
+      }
+
+      // Generate the first Pokemon immediately on load (lowers bounce rate)
+      btn.addEventListener("click", generate);
+      generate();
+    })();
+  </script>
+</body>
+</html>
