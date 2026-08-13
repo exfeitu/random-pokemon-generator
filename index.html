@@ -9,7 +9,7 @@
 
   <!-- ============ SEO: Title & Description ============ -->
   <title>Random Pokemon Generator - Free Random Pokemon Picker</title>
-  <meta name="description" content="Free random Pokemon generator. Pick instantly from all 1025 Pokemon across 9 generations, with official artwork, name, and type tags. No signup needed, works on mobile." />
+  <meta name="description" content="Free random Pokemon generator. Pick instantly from all 1025 Pokemon across 9 generations, with official artwork, name, and type tags. Filter by type or generation. No signup needed, works on mobile." />
 
   <!-- ============ SEO: Canonical (placeholder, replace after deploy) ============ -->
   <link rel="canonical" href="https://random-pokemon-generator-kappa.vercel.app/" />
@@ -17,7 +17,7 @@
   <!-- ============ SEO: Open Graph ============ -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Random Pokemon Generator - Free Random Pokemon Picker" />
-  <meta property="og:description" content="Generate a random Pokemon instantly from all 1025 Pokemon across 9 generations. Official image, name, and type tags. Free, no login, mobile-friendly." />
+  <meta property="og:description" content="Generate a random Pokemon instantly from all 1025 Pokemon across 9 generations, or filter by type and generation first. Official image, name, and type tags. Free, no login, mobile-friendly." />
   <meta property="og:url" content="https://random-pokemon-generator-kappa.vercel.app/" />
 
   <!-- ============ SEO: JSON-LD structured data (WebApplication) ============ -->
@@ -27,7 +27,7 @@
     "@type": "WebApplication",
     "name": "Random Pokemon Generator",
     "url": "https://random-pokemon-generator-kappa.vercel.app/",
-    "description": "Free instant tool that generates a random Pokemon with official artwork, name, and type tags.",
+    "description": "Free instant tool that generates a random Pokemon with official artwork, name, and type tags, with optional type and generation filters.",
     "applicationCategory": "GameApplication",
     "operatingSystem": "Any",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -127,6 +127,48 @@
       color: #6b7384;
     }
 
+    /* ===== Filters (type + generation chips, multi-select) ===== */
+    .filters { margin-bottom: 20px; text-align: left; }
+    .filter-row { margin-bottom: 10px; }
+    .filter-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b7384;
+      margin-bottom: 6px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid #dfe3ec;
+      background: #fff;
+      color: #3d4452;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.06s ease, background 0.12s ease, color 0.12s ease;
+    }
+    .chip:active { transform: scale(0.95); }
+    .type-chip.selected { background: var(--chip-color, #999); border-color: var(--chip-color, #999); color: #fff; }
+    .gen-chip.selected { background: #1f2430; border-color: #1f2430; color: #fff; }
+    .clear-btn {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: #e3350d;
+      background: none;
+      border: 0;
+      padding: 2px 4px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
     /* ===== SEO text section (static HTML, crawler-visible) ===== */
     .about { padding: 28px 0 12px; }
     .about h2 { font-size: 1.15rem; margin-bottom: 10px; }
@@ -153,6 +195,19 @@
       <div id="pokemon-name"></div>
       <div id="pokemon-types" aria-label="Type tags"></div>
 
+      <!-- ===== Optional filters: type + generation, multi-select (union) ===== -->
+      <section class="filters" aria-label="Pokemon filters">
+        <div class="filter-row">
+          <span class="filter-label">Filter by type</span>
+          <div class="chips" id="type-chips"></div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">Filter by generation</span>
+          <div class="chips" id="gen-chips"></div>
+        </div>
+        <button id="clear-filters" type="button" class="clear-btn" hidden>Clear filters</button>
+      </section>
+
       <!-- Generates a random Pokemon (1-1025, all 9 generations) -->
       <button id="generate-btn" type="button">Generate Random Pokemon</button>
       <p class="count">Generated this visit: <span id="generated-count">0</span></p>
@@ -163,7 +218,8 @@
       <h2>About Random Pokemon Generator</h2>
       <p>Random Pokemon Generator is a free tool that gives you a random Pokemon with a single click. It draws from all
       1025 Pokemon across the first nine generations, showing the official artwork, the Pokemon name, and its elemental
-      types in color-coded tags. Press <strong>Generate Random Pokemon</strong> and a brand-new Pokemon appears
+      types in color-coded tags. Prefer a type or a generation? Tap the type and generation chips above before
+      generating to pull from that pool instead. Press <strong>Generate Random Pokemon</strong> and a brand-new Pokemon appears
       instantly — no signup, no downloads, and no limits. It works on any phone, tablet, or computer right in your
       browser. Use it for surprise Pokemon challenges, nuzlocke encounters, drawing prompts, or just to discover a
       Pokemon you have never met. Every click is a fresh random encounter, so keep going until you find your favorite.</p>
@@ -216,15 +272,74 @@
 
       var count = 0;   // Pokemon generated on this page visit
 
+      // ----- Filter state (type + generation, multi-select union) -----
+      var selectedTypes = [];   // e.g. ["fire", "water"]
+      var selectedGens = [];    // e.g. ["1", "3"]
+      var typeCache = {};       // type name -> cached Pokemon id list
+      var genCache = {};        // gen number -> cached Pokemon id list
+
       // Uppercase first letter: "charizard" -> "Charizard"
       function cap(str) {
         return str.charAt(0).toUpperCase() + str.slice(1);
       }
 
-      // Render a random Pokemon (image instantly, name/types after fetch)
-      function generate() {
-        var id = Math.floor(Math.random() * TOTAL_POKEMON) + 1;
+      // Pull the Pokemon id out of an API url: ".../pokemon/4/" -> 4
+      function idFromUrl(url) {
+        var m = url.match(/(\d+)\/?$/);
+        return m ? parseInt(m[1], 10) : 0;
+      }
 
+      function fetchJson(url) {
+        return fetch(url).then(function (res) {
+          if (!res.ok) throw new Error("API error");
+          return res.json();
+        });
+      }
+
+      // Merge several id lists into one unique list (union)
+      function unionLists(lists) {
+        var seen = {};
+        lists.forEach(function (list) {
+          list.forEach(function (id) {
+            if (id > 0 && id <= TOTAL_POKEMON) seen[id] = true;
+          });
+        });
+        return Object.keys(seen).map(Number);
+      }
+
+      // With two lists, keep ids present in both (intersection); otherwise the one that exists
+      function intersect(a, b) {
+        if (!a) return b;
+        if (!b) return a;
+        var keep = {};
+        a.forEach(function (id) { if (b.indexOf(id) !== -1) keep[id] = true; });
+        return Object.keys(keep).map(Number);
+      }
+
+      // All Pokemon ids of the selected types (cached, one fetch per type)
+      function idsForTypes(types) {
+        return Promise.all(types.map(function (name) {
+          if (!typeCache[name]) {
+            typeCache[name] = fetchJson("https://pokeapi.co/api/v2/type/" + name)
+              .then(function (d) { return d.pokemon.map(function (p) { return idFromUrl(p.pokemon.url); }); });
+          }
+          return typeCache[name];
+        })).then(unionLists);
+      }
+
+      // All Pokemon ids of the selected generations (cached, one fetch per gen)
+      function idsForGens(gens) {
+        return Promise.all(gens.map(function (n) {
+          if (!genCache[n]) {
+            genCache[n] = fetchJson("https://pokeapi.co/api/v2/generation/" + n)
+              .then(function (d) { return d.pokemon_species.map(function (s) { return idFromUrl(s.url); }); });
+          }
+          return genCache[n];
+        })).then(unionLists);
+      }
+
+      // Render a Pokemon once its id is known
+      function renderPokemon(id) {
         // 1. Show official artwork immediately — direct CDN link, no API needed
         image.src = ARTWORK.replace("{id}", id);
         image.alt = "Official artwork of Pokemon #" + id;
@@ -253,6 +368,98 @@
         count++;
         counterEl.textContent = count;
         btn.textContent = "Generate Another Pokemon";
+      }
+
+      // Choose a random Pokemon respecting the active filters, then render it
+      function generate() {
+        var jobs = [];
+        if (selectedTypes.length) jobs.push(idsForTypes(selectedTypes));
+        if (selectedGens.length) jobs.push(idsForGens(selectedGens));
+
+        // No filters: same instant behavior as before (image first, no extra fetch)
+        if (!jobs.length) {
+          renderPokemon(Math.floor(Math.random() * TOTAL_POKEMON) + 1);
+          return;
+        }
+
+        Promise.all(jobs)
+          .then(function (pools) {
+            var ids = intersect(pools[0], pools[1]);
+            if (!ids.length) {
+              // No species matches the combination of filters
+              nameEl.textContent = "No Pokemon match those filters.";
+              typesEl.innerHTML = "";
+              return;
+            }
+            renderPokemon(ids[Math.floor(Math.random() * ids.length)]);
+          })
+          .catch(function () {
+            nameEl.textContent = "Could not load data — check connection and tap again.";
+          });
+      }
+
+      // ----- Build filter chips (type + generation) -----
+      var typeChipsEl = document.getElementById("type-chips");
+      var genChipsEl = document.getElementById("gen-chips");
+      var clearBtn = document.getElementById("clear-filters");
+
+      function syncChip(chip, arr, val) {
+        var on = arr.indexOf(val) !== -1;
+        chip.classList.toggle("selected", on);
+        chip.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+
+      function toggleType(name) {
+        var i = selectedTypes.indexOf(name);
+        if (i === -1) selectedTypes.push(name); else selectedTypes.splice(i, 1);
+        typeChipsEl.querySelectorAll("[data-type]").forEach(function (c) { syncChip(c, selectedTypes, c.dataset.type); });
+        syncClear();
+      }
+
+      function toggleGen(n) {
+        var i = selectedGens.indexOf(n);
+        if (i === -1) selectedGens.push(n); else selectedGens.splice(i, 1);
+        genChipsEl.querySelectorAll("[data-gen]").forEach(function (c) { syncChip(c, selectedGens, c.dataset.gen); });
+        syncClear();
+      }
+
+      function syncClear() {
+        clearBtn.hidden = !(selectedTypes.length || selectedGens.length);
+      }
+
+      function clearFilters() {
+        selectedTypes = [];
+        selectedGens = [];
+        typeChipsEl.querySelectorAll("[data-type]").forEach(function (c) { syncChip(c, selectedTypes, c.dataset.type); });
+        genChipsEl.querySelectorAll("[data-gen]").forEach(function (c) { syncChip(c, selectedGens, c.dataset.gen); });
+        syncClear();
+      }
+
+      clearBtn.addEventListener("click", clearFilters);
+
+      Object.keys(TYPE_COLORS).forEach(function (name) {
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip type-chip";
+        chip.dataset.type = name;
+        chip.style.setProperty("--chip-color", TYPE_COLORS[name]);
+        chip.textContent = cap(name);
+        chip.addEventListener("click", function () { toggleType(name); });
+        syncChip(chip, selectedTypes, name);
+        typeChipsEl.appendChild(chip);
+      });
+
+      for (var g = 1; g <= 9; g++) {
+        (function (n) {
+          var chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip gen-chip";
+          chip.dataset.gen = String(n);
+          chip.textContent = "Gen " + n;
+          chip.addEventListener("click", function () { toggleGen(String(n)); });
+          syncChip(chip, selectedGens, String(n));
+          genChipsEl.appendChild(chip);
+        })(g);
       }
 
       // Generate the first Pokemon immediately on load (lowers bounce rate)
