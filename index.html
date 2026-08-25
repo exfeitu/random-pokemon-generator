@@ -9,7 +9,7 @@
 
   <!-- ============ SEO: Title & Description ============ -->
   <title>Random Pokemon Generator - Free Random Pokemon Picker</title>
-  <meta name="description" content="Free random Pokemon generator. Pick instantly from all 1025 Pokemon across 9 generations, with official artwork, name, and type tags. Filter by type or generation. No signup needed, works on mobile." />
+  <meta name="description" content="Free random Pokemon generator. Pick instantly from all 1025 Pokemon across 9 generations with official artwork, name, type tags, Pokedex description, level-up moves, base stats, abilities, and height/weight. Filter by type or generation, and download your Pokemon as a shareable PNG card. No signup needed, works on mobile." />
 
   <!-- ============ SEO: Canonical (placeholder, replace after deploy) ============ -->
   <link rel="canonical" href="https://random-pokemon-generator-kappa.vercel.app/" />
@@ -17,7 +17,7 @@
   <!-- ============ SEO: Open Graph ============ -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Random Pokemon Generator - Free Random Pokemon Picker" />
-  <meta property="og:description" content="Generate a random Pokemon instantly from all 1025 Pokemon across 9 generations, or filter by type and generation first. Official image, name, and type tags. Free, no login, mobile-friendly." />
+  <meta property="og:description" content="Generate a random Pokemon instantly from all 1025 Pokemon across 9 generations, or filter by type and generation first. See the Pokedex entry, level-up moves, base stats and abilities, and download a shareable PNG card. Free, no login, mobile-friendly." />
   <meta property="og:url" content="https://random-pokemon-generator-kappa.vercel.app/" />
   <meta property="og:image" content="https://random-pokemon-generator-kappa.vercel.app/og-image.png" />
   <meta property="og:image:width" content="1200" />
@@ -34,7 +34,7 @@
     "@type": "WebApplication",
     "name": "Random Pokemon Generator",
     "url": "https://random-pokemon-generator-kappa.vercel.app/",
-    "description": "Free instant tool that generates a random Pokemon with official artwork, name, and type tags, with optional type and generation filters.",
+    "description": "Free instant tool that generates a random Pokemon with official artwork, name, types, Pokedex description, level-up moves, base stats and abilities, with optional type and generation filters and PNG card download.",
     "applicationCategory": "GameApplication",
     "operatingSystem": "Any",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -137,6 +137,74 @@
       color: #6b7384;
     }
 
+    /* ===== Info card: description / stats / moves / abilities + download ===== */
+    .info-card { display: none; text-align: left; padding: 24px 20px; }
+    .info-card.visible { display: block; }
+    .download-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      background: #1f2430;
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    .download-btn:not(:disabled):active { transform: scale(0.97); background: #161a24; }
+    .download-btn:disabled { opacity: 0.45; cursor: default; }
+    .dl-icon { font-size: 1rem; }
+    .info-block { margin-bottom: 20px; }
+    .info-block h3 {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b7384;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #eef1f7;
+    }
+    .info-block h3.sub-h3 { margin-top: 18px; }
+    .flavor-zh { font-size: 0.95rem; color: #1f2430; line-height: 1.65; }
+    .flavor-en { font-size: 0.83rem; color: #5a6272; margin-top: 6px; font-style: italic; }
+    .stat-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .stat-label { width: 46px; flex: none; font-size: 0.7rem; font-weight: 700; color: #6b7384; text-align: right; text-transform: uppercase; }
+    .stat-bar { flex: 1; height: 12px; background: #eef1f7; border-radius: 999px; overflow: hidden; }
+    .stat-fill { height: 100%; border-radius: 999px; }
+    .stat-val { width: 28px; flex: none; font-size: 0.72rem; font-weight: 700; color: #1f2430; text-align: right; }
+    .stat-total { margin-top: 8px; font-size: 0.78rem; font-weight: 700; color: #3d4452; }
+    .move-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .move-chip {
+      font-size: 0.74rem;
+      color: #3d4452;
+      background: #f4f6fb;
+      border: 1px solid #e3e7f0;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .move-chip b { color: #e3350d; font-weight: 700; margin-right: 4px; }
+    .abil-line { display: flex; flex-wrap: wrap; gap: 6px; }
+    .abil-chip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #1f2430;
+      background: #f4f6fb;
+      border: 1px solid #e3e7f0;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .hidden-tag { font-size: 0.6rem; color: #e3350d; font-weight: 700; margin-left: 5px; text-transform: uppercase; }
+    .measure-line { font-size: 0.9rem; font-weight: 600; color: #1f2430; }
+    .measure-line span { color: #6b7384; font-weight: 400; padding: 0 4px; }
+
     /* ===== Filters (type + generation chips, multi-select) ===== */
     .filters { margin-bottom: 20px; text-align: left; }
     .filter-row { margin-bottom: 10px; }
@@ -223,16 +291,30 @@
       <p class="count">Generated this visit: <span id="generated-count">0</span></p>
     </section>
 
+    <!-- ============ Info card: description / stats / moves / abilities + download ============ -->
+    <section class="card info-card" id="info-card" aria-label="Pokemon details" hidden>
+      <button id="download-btn" type="button" class="download-btn" disabled>
+        <span class="dl-icon" aria-hidden="true">&#8681;</span> Download Pokemon Card
+      </button>
+      <div class="info-block" id="info-desc"></div>
+      <div class="info-block" id="info-stats"></div>
+      <div class="info-block" id="info-moves"></div>
+      <div class="info-block" id="info-abilities"></div>
+    </section>
+
     <!-- ============ Crawler-visible description (NOT JS-rendered) ============ -->
     <section class="about wrap">
       <h2>About Random Pokemon Generator</h2>
       <p>Random Pokemon Generator is a free tool that gives you a random Pokemon with a single click. It draws from all
       1025 Pokemon across the first nine generations, showing the official artwork, the Pokemon name, and its elemental
-      types in color-coded tags. Prefer a type or a generation? Tap the type and generation chips above before
-      generating to pull from that pool instead. Press <strong>Generate Random Pokemon</strong> and a brand-new Pokemon appears
-      instantly — no signup, no downloads, and no limits. It works on any phone, tablet, or computer right in your
-      browser. Use it for surprise Pokemon challenges, nuzlocke encounters, drawing prompts, or just to discover a
-      Pokemon you have never met. Every click is a fresh random encounter, so keep going until you find your favorite.</p>
+      types in color-coded tags. Each Pokemon also comes with its full profile: a Pokedex entry in Chinese and English,
+      its level-up moves, base stats, abilities, and height and weight. Want to save the result? Press
+      <strong>Download Pokemon Card</strong> to export everything as a shareable PNG image. Prefer a type or a generation?
+      Tap the type and generation chips above before generating to pull from that pool instead. Press
+      <strong>Generate Random Pokemon</strong> and a brand-new Pokemon appears instantly — no signup and no limits. It works on
+      any phone, tablet, or computer right in your browser. Use it for surprise Pokemon challenges, nuzlocke encounters,
+      drawing prompts, or just to discover a Pokemon you have never met. Every click is a fresh random encounter, so
+      keep going until you find your favorite.</p>
     </section>
   </main>
 
@@ -250,6 +332,7 @@
       var TOTAL_POKEMON = 1025;            // National Dex, generations 1-9
       var ARTWORK = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{id}.png";
       var API = "https://pokeapi.co/api/v2/pokemon/{id}";
+      var SPECIES = "https://pokeapi.co/api/v2/pokemon-species/{id}";
 
       // 18 Pokemon type colors (official palette)
       var TYPE_COLORS = {
@@ -279,8 +362,17 @@
       var typesEl = document.getElementById("pokemon-types");
       var btn = document.getElementById("generate-btn");
       var counterEl = document.getElementById("generated-count");
+      var infoCard = document.getElementById("info-card");
+      var infoDesc = document.getElementById("info-desc");
+      var infoStats = document.getElementById("info-stats");
+      var infoMoves = document.getElementById("info-moves");
+      var infoAbil = document.getElementById("info-abilities");
+      var dlBtn = document.getElementById("download-btn");
+
+      image.crossOrigin = "anonymous";   // required so artwork can be drawn to canvas for the download card
 
       var count = 0;   // Pokemon generated on this page visit
+      var currentPokemon = null;   // info of the displayed Pokemon (drives the info card + download)
 
       // ----- Filter state (type + generation, multi-select union) -----
       var selectedTypes = [];   // e.g. ["fire", "water"]
@@ -304,6 +396,41 @@
           if (!res.ok) throw new Error("API error");
           return res.json();
         });
+      }
+
+      // Escape text for safe insertion into innerHTML
+      function esc(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      // Most recent flavor text of a species in one language ("" when the language is absent)
+      function flavorText(species, lang) {
+        var entries = species.flavor_text_entries.filter(function (e) { return e.language.name === lang; });
+        if (!entries.length) return "";
+        return entries[entries.length - 1].flavor_text
+          .replace(/\f/g, " ").replace(/\n/g, " ").replace(/\s+/g, " ").trim();
+      }
+
+      // Level-up moves as name -> earliest level, sorted by level, capped
+      function levelUpMoves(data, cap) {
+        var byName = {};
+        data.moves.forEach(function (m) {
+          var levels = m.version_group_details
+            .filter(function (v) { return v.move_learn_method.name === "level-up"; })
+            .map(function (v) { return v.level_learned_at; });
+          if (!levels.length) return;
+          var min = Math.min.apply(Math, levels);
+          if (byName[m.move.name] === undefined || min < byName[m.move.name]) byName[m.move.name] = min;
+        });
+        var list = Object.keys(byName).map(function (n) { return { name: n, level: byName[n] }; });
+        list.sort(function (a, b) { return a.level - b.level; });
+        return list.slice(0, cap);
+      }
+
+      // Short stat labels: "special-attack" -> "SpA"
+      function statLabel(key) {
+        var map = { hp: "HP", attack: "Atk", defense: "Def", "special-attack": "SpA", "special-defense": "SpD", speed: "Spe" };
+        return map[key] || key;
       }
 
       // Merge several id lists into one unique list (union)
@@ -348,26 +475,101 @@
         })).then(unionLists);
       }
 
+      // Assemble the full info object shown on the page and used for the download card
+      function buildInfo(data, species) {
+        var flavorZh = flavorText(species, "zh-hans");
+        var flavorEn = flavorText(species, "en");
+        var stats = data.stats.map(function (s) { return { label: statLabel(s.stat.name), value: s.base_stat }; });
+        var total = stats.reduce(function (sum, s) { return sum + s.value; }, 0);
+        return {
+          id: data.id,
+          name: cap(data.name),
+          types: data.types.map(function (t) { return t.type.name; }),
+          accent: TYPE_COLORS[data.types[0] && data.types[0].type.name] || "#e3350d",
+          flavorZh: flavorZh,
+          flavorEn: flavorEn,
+          stats: stats,
+          total: total,
+          moves: levelUpMoves(data, 8),
+          abilities: data.abilities.map(function (a) { return { name: a.ability.name, hidden: a.is_hidden }; }),
+          height: data.height / 10,
+          weight: data.weight / 10
+        };
+      }
+
+      // Render the info blocks for the current Pokemon
+      function renderInfo(info) {
+        infoCard.classList.add("visible");
+        infoCard.hidden = false;
+
+        // Pokedex: Chinese first, then English (either may be absent)
+        var desc = "";
+        if (info.flavorZh) desc += '<p class="flavor-zh">' + esc(info.flavorZh) + "</p>";
+        if (info.flavorEn) desc += '<p class="flavor-en">' + esc(info.flavorEn) + "</p>";
+        infoDesc.innerHTML = desc ? "<h3>Pokedex</h3>" + desc : "";
+
+        // Base stats: 6 bars + total
+        infoStats.innerHTML = "<h3>Base Stats</h3>" +
+          info.stats.map(function (s) {
+            var pct = Math.round((s.value / 255) * 100);
+            return '<div class="stat-row"><span class="stat-label">' + s.label + '</span>' +
+              '<div class="stat-bar"><div class="stat-fill" style="width:' + pct + '%;background:' + info.accent + '"></div></div>' +
+              '<span class="stat-val">' + s.value + "</span></div>";
+          }).join("") +
+          '<div class="stat-total">Total: ' + info.total + "</div>";
+
+        // Moves: level-up, earliest level, capped at 8
+        infoMoves.innerHTML = info.moves.length
+          ? "<h3>Moves</h3><div class=\"move-list\">" + info.moves.map(function (m) {
+              return '<span class="move-chip"><b>Lv ' + m.level + '</b>' + esc(cap(m.name)) + "</span>";
+            }).join("") + "</div>"
+          : "";
+
+        // Abilities + height/weight
+        infoAbil.innerHTML = "<h3>Abilities</h3>" +
+          '<div class="abil-line">' + info.abilities.map(function (a) {
+            var hidden = a.hidden ? '<span class="hidden-tag">Hidden</span>' : "";
+            return '<span class="abil-chip">' + esc(cap(a.name)) + hidden + "</span>";
+          }).join("") + "</div>" +
+          '<h3 class="sub-h3">Height / Weight</h3>' +
+          '<div class="measure-line">' + info.height.toFixed(1) + ' m <span>&middot;</span> ' + info.weight.toFixed(1) + " kg</div>";
+      }
+
+      // Hide the info card and disable download (no current Pokemon)
+      function clearInfo() {
+        currentPokemon = null;
+        infoCard.classList.remove("visible");
+        infoCard.hidden = true;
+        dlBtn.disabled = true;
+      }
+
       // Render a Pokemon once its id is known
       function renderPokemon(id) {
         // 1. Show official artwork immediately — direct CDN link, no API needed
         image.src = ARTWORK.replace("{id}", id);
         image.alt = "Official artwork of Pokemon #" + id;
 
-        // 2. Reset text while the API responds
+        // 2. Reset text + info card while the API responds
         nameEl.textContent = "";
         typesEl.innerHTML = "";
+        clearInfo();
 
-        // 3. Fetch name + types from PokeAPI
-        fetch(API.replace("{id}", id))
-          .then(function (res) { if (!res.ok) throw new Error("API error"); return res.json(); })
-          .then(function (data) {
+        // 3. Fetch name, types + full details from PokeAPI (pokemon + species in parallel)
+        Promise.all([
+          fetchJson(API.replace("{id}", id)),
+          fetchJson(SPECIES.replace("{id}", id))
+        ])
+          .then(function (res) {
+            var data = res[0], species = res[1];
             nameEl.textContent = cap(data.name);
             typesEl.innerHTML = data.types.map(function (t) {
               var key = t.type.name;
               var color = TYPE_COLORS[key] || "#999999";   // fallback grey for any unknown type
               return '<span class="type-tag" style="background:' + color + '">' + cap(key) + "</span>";
             }).join("");
+            currentPokemon = buildInfo(data, species);
+            renderInfo(currentPokemon);
+            dlBtn.disabled = false;
           })
           .catch(function () {
             // Network/API hiccup: keep the image, label by number instead of blank
@@ -399,12 +601,14 @@
               // No species matches the combination of filters
               nameEl.textContent = "No Pokemon match those filters.";
               typesEl.innerHTML = "";
+              clearInfo();
               return;
             }
             renderPokemon(ids[Math.floor(Math.random() * ids.length)]);
           })
           .catch(function () {
             nameEl.textContent = "Could not load data — check connection and tap again.";
+            clearInfo();
           });
       }
 
@@ -471,6 +675,250 @@
           genChipsEl.appendChild(chip);
         })(g);
       }
+
+      // ----- Download the current Pokemon as a shareable PNG card (canvas) -----
+      // Wrap text to a max width, breaking long unspaced CJK runs per character
+      function wrapText(ctx, text, maxWidth) {
+        var chunks = [];
+        text.split(/\s+/).forEach(function (word) {
+          if (!word) return;
+          if (ctx.measureText(word).width > maxWidth) {
+            var cur = "";
+            for (var i = 0; i < word.length; i++) {
+              var t = cur + word.charAt(i);
+              if (ctx.measureText(t).width > maxWidth && cur) { chunks.push(cur); cur = word.charAt(i); }
+              else cur = t;
+            }
+            if (cur) chunks.push(cur);
+          } else {
+            chunks.push(word);
+          }
+        });
+        var lines = [], line = "";
+        chunks.forEach(function (word) {
+          var test = line ? line + " " + word : word;
+          if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; }
+          else line = test;
+        });
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function roundedRect(ctx, x, y, w, h, r, fill) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+
+      function sectionHeader(ctx, x, y, text) {
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.font = "700 20px -apple-system, sans-serif";
+        ctx.fillStyle = "#8a92a3";
+        ctx.fillText(text.toUpperCase(), x, y);
+        return y + 12;
+      }
+
+      // Draw the whole card onto ctx; returns the total used height
+      function layoutCard(ctx, img, info) {
+        var W = 640, PAD = 40, maxW = W - PAD * 2, cx = W / 2, x = PAD, y = 30;
+
+        // artwork
+        var size = 240;
+        if (img && img.naturalWidth > 0) ctx.drawImage(img, cx - size / 2, y, size, size);
+        else { ctx.fillStyle = "#eef1f7"; ctx.fillRect(cx - size / 2, y, size, size); }
+        y += size + 26;
+
+        // name + dex number
+        ctx.textAlign = "center";
+        ctx.font = "700 42px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        ctx.fillStyle = "#1f2430";
+        ctx.fillText(info.name, cx, y);
+        y += 34;
+        ctx.font = "600 22px -apple-system, sans-serif";
+        ctx.fillStyle = "#8a92a3";
+        ctx.fillText("#" + String(info.id).padStart(3, "0"), cx, y);
+        y += 18;
+
+        // type chips (centered row)
+        var totalW = 0;
+        info.types.forEach(function (t) {
+          ctx.font = "600 20px -apple-system, sans-serif";
+          totalW += ctx.measureText(cap(t)).width + 34;
+        });
+        totalW -= 10;
+        var tx = cx - totalW / 2;
+        info.types.forEach(function (t) {
+          ctx.font = "600 20px -apple-system, sans-serif";
+          var w = ctx.measureText(cap(t)).width + 24;
+          roundedRect(ctx, tx, y, w, 32, 16, TYPE_COLORS[t] || "#999999");
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(cap(t), tx + w / 2, y + 17);
+          tx += w + 10;
+        });
+        y += 32 + 24;
+
+        // Pokedex (Chinese first, English below)
+        y = sectionHeader(ctx, x, y, "Pokedex");
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        if (info.flavorZh) {
+          ctx.font = "22px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          ctx.fillStyle = "#1f2430";
+          wrapText(ctx, info.flavorZh, maxW).forEach(function (ln) { ctx.fillText(ln, x, y + 24); y += 30; });
+        }
+        if (info.flavorEn) {
+          ctx.font = "italic 19px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          ctx.fillStyle = "#5a6272";
+          wrapText(ctx, info.flavorEn, maxW).forEach(function (ln) { ctx.fillText(ln, x, y + 24); y += 27; });
+        }
+        y += 18;
+
+        // Base stats
+        y = sectionHeader(ctx, x, y, "Base Stats");
+        info.stats.forEach(function (s) {
+          var barMax = 200, barH = 14;
+          ctx.textAlign = "left";
+          ctx.font = "600 19px -apple-system, sans-serif";
+          ctx.fillStyle = "#6b7384";
+          ctx.fillText(s.label, x, y + 14);
+          var bx = x + 56;
+          roundedRect(ctx, bx, y, barMax, barH, 7, "#eef1f7");
+          var w = Math.round((s.value / 255) * barMax);
+          if (w > 0) roundedRect(ctx, bx, y, Math.max(w, 4), barH, 7, info.accent);
+          ctx.font = "700 19px -apple-system, sans-serif";
+          ctx.fillStyle = "#1f2430";
+          ctx.fillText(String(s.value), bx + barMax + 16, y + 14);
+          y += barH + 13;
+        });
+        y += 8;
+        ctx.font = "700 19px -apple-system, sans-serif";
+        ctx.fillStyle = "#3d4452";
+        ctx.fillText("Total: " + info.total, x, y);
+        y += 32;
+
+        // Moves (wrapped "Lv X name" list)
+        y = sectionHeader(ctx, x, y, "Moves");
+        var moveLine = "", moveY = y + 24;
+        ctx.textAlign = "left";
+        info.moves.forEach(function (m) {
+          ctx.font = "600 20px -apple-system, sans-serif";
+          var txt = "Lv " + m.level + " " + cap(m.name);
+          var sep = moveLine ? "   " : "";
+          if (ctx.measureText(moveLine + sep + txt).width > maxW && moveLine) {
+            ctx.fillStyle = "#1f2430";
+            ctx.fillText(moveLine, x, moveY);
+            moveLine = txt;
+            moveY += 28;
+          } else moveLine += sep + txt;
+        });
+        if (moveLine) { ctx.fillStyle = "#1f2430"; ctx.fillText(moveLine, x, moveY); moveY += 28; }
+        y = moveY + 12;
+
+        // Abilities (wrapped list, hidden marked)
+        y = sectionHeader(ctx, x, y, "Abilities");
+        var abilLine = "", abilY = y + 24;
+        info.abilities.forEach(function (a) {
+          ctx.font = "600 20px -apple-system, sans-serif";
+          var txt = cap(a.name) + (a.hidden ? " (Hidden)" : "");
+          var sep = abilLine ? "   " : "";
+          if (ctx.measureText(abilLine + sep + txt).width > maxW && abilLine) {
+            ctx.fillStyle = "#1f2430";
+            ctx.fillText(abilLine, x, abilY);
+            abilLine = txt;
+            abilY += 28;
+          } else abilLine += sep + txt;
+        });
+        if (abilLine) { ctx.fillStyle = "#1f2430"; ctx.fillText(abilLine, x, abilY); abilY += 28; }
+        y = abilY + 12;
+
+        // Height / weight
+        y = sectionHeader(ctx, x, y, "Height / Weight");
+        ctx.font = "600 22px -apple-system, sans-serif";
+        ctx.fillStyle = "#1f2430";
+        ctx.fillText(info.height.toFixed(1) + " m   ·   " + info.weight.toFixed(1) + " kg", x, y + 24);
+        y += 48;
+
+        // footer URL
+        ctx.textAlign = "center";
+        ctx.font = "600 19px -apple-system, sans-serif";
+        ctx.fillStyle = "#b3bac7";
+        ctx.fillText("random-pokemon-generator-kappa.vercel.app", cx, y + 16);
+        y += 40;
+        return y;
+      }
+
+      // Resolve once the displayed artwork is usable (or timeout keeps the placeholder box)
+      function waitImage(img, timeout) {
+        return new Promise(function (resolve) {
+          if (img.complete && img.naturalWidth > 0) return resolve();
+          var timer = setTimeout(resolve, timeout || 2500);
+          img.onload = function () { clearTimeout(timer); resolve(); };
+          img.onerror = function () { clearTimeout(timer); resolve(); };
+        });
+      }
+
+      function downloadCard() {
+        if (!currentPokemon) return;
+        dlBtn.disabled = true;
+        var originalLabel = dlBtn.textContent;
+        dlBtn.textContent = "Preparing card...";
+        var info = currentPokemon;
+
+        waitImage(image, 2500).then(function () {
+          // Measure pass on a throwaway tall canvas, then draw for real at that height
+          var probe = document.createElement("canvas");
+          probe.width = 640; probe.height = 1600;
+          var used = layoutCard(probe.getContext("2d"), image, info);
+
+          var canvas = document.createElement("canvas");
+          canvas.width = 640;
+          canvas.height = used;
+          var ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          layoutCard(ctx, image, info);
+
+          function triggerDownload(dataUrlOrBlob, useBlob) {
+            var a = document.createElement("a");
+            a.href = useBlob ? URL.createObjectURL(dataUrlOrBlob) : dataUrlOrBlob;
+            a.download = "pokemon-" + info.id + ".png";
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function () {
+              if (useBlob) URL.revokeObjectURL(a.href);
+              a.remove();
+            }, 1000);
+          }
+
+          try {
+            if (canvas.toBlob) {
+              canvas.toBlob(function (blob) {
+                if (blob) triggerDownload(blob, true);
+                dlBtn.disabled = false;
+                dlBtn.textContent = originalLabel;
+              }, "image/png");
+            } else {
+              triggerDownload(canvas.toDataURL("image/png"), false);
+              dlBtn.disabled = false;
+              dlBtn.textContent = originalLabel;
+            }
+          } catch (e) {
+            dlBtn.disabled = false;
+            dlBtn.textContent = originalLabel;
+          }
+        });
+      }
+
+      dlBtn.addEventListener("click", downloadCard);
 
       // Generate the first Pokemon immediately on load (lowers bounce rate)
       btn.addEventListener("click", generate);
