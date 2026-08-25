@@ -78,6 +78,30 @@
       box-shadow: 0 4px 20px rgba(20, 30, 70, 0.08);
       text-align: center;
     }
+
+    /* ===== Tool row: generator + info cards side by side on wide screens ===== */
+    .cards-row {
+      display: flex;
+      flex-direction: column;      /* narrow screens: stack vertically */
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    @media (min-width: 720px) {
+      .cards-row {
+        flex-direction: row;       /* wide screens: side by side */
+        max-width: 960px;
+        gap: 24px;
+        align-items: flex-start;
+        justify-content: center;
+      }
+      .cards-row .card {
+        flex: 1 1 440px;
+        max-width: 480px;
+        min-width: 0;
+      }
+    }
     /* Pokemon image area */
     .stage {
       min-height: 200px;
@@ -248,7 +272,7 @@
     }
 
     /* ===== SEO text section (static HTML, crawler-visible) ===== */
-    .about { padding: 28px 0 12px; }
+    .about { padding: 28px 20px 12px; }
     .about h2 { font-size: 1.15rem; margin: 26px 0 10px; }
     .about h2:first-child { margin-top: 0; }
     .about h3 { font-size: 1rem; margin: 18px 0 6px; color: #1f2430; }
@@ -267,7 +291,8 @@
   </header>
 
   <!-- ============ Main: the tool ============ -->
-  <main class="wrap">
+  <main>
+    <div class="cards-row">
     <section class="card" aria-labelledby="pokemon-name">
       <div class="stage">
         <!-- Official artwork, 200x200, direct CDN link. src set by JS on load. -->
@@ -304,6 +329,7 @@
       <div class="info-block" id="info-moves"></div>
       <div class="info-block" id="info-abilities"></div>
     </section>
+    </div>
 
     <!-- ============ Crawler-visible content (NOT JS-rendered) ============ -->
     <section class="about wrap">
