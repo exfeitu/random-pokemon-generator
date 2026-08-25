@@ -9,7 +9,7 @@
 
   <!-- ============ SEO: Title & Description ============ -->
   <title>Random Pokemon Generator - Free Random Pokemon Picker</title>
-  <meta name="description" content="Free random Pokemon generator. Pick instantly from all 1025 Pokemon across 9 generations with official artwork, name, type tags, Pokedex description, level-up moves, base stats, abilities, and height/weight. Filter by type or generation, and download your Pokemon as a shareable PNG card. No signup needed, works on mobile." />
+  <meta name="description" content="Free random Pokemon generator. Pick from all 1025 Pokemon with Pokedex entry, moves, base stats, and card download. Filter by type or generation. No signup." />
 
   <!-- ============ SEO: Canonical (placeholder, replace after deploy) ============ -->
   <link rel="canonical" href="https://random-pokemon-generator-kappa.vercel.app/" />
@@ -17,7 +17,7 @@
   <!-- ============ SEO: Open Graph ============ -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Random Pokemon Generator - Free Random Pokemon Picker" />
-  <meta property="og:description" content="Generate a random Pokemon instantly from all 1025 Pokemon across 9 generations, or filter by type and generation first. See the Pokedex entry, level-up moves, base stats and abilities, and download a shareable PNG card. Free, no login, mobile-friendly." />
+  <meta property="og:description" content="Free random Pokemon generator. Pick from all 1025 Pokemon with official artwork, Pokedex entry, moves, base stats and abilities. Filter by type or generation, and download your result as a PNG card. No signup, works on mobile." />
   <meta property="og:url" content="https://random-pokemon-generator-kappa.vercel.app/" />
   <meta property="og:image" content="https://random-pokemon-generator-kappa.vercel.app/og-image.png" />
   <meta property="og:image:width" content="1200" />
@@ -249,8 +249,11 @@
 
     /* ===== SEO text section (static HTML, crawler-visible) ===== */
     .about { padding: 28px 0 12px; }
-    .about h2 { font-size: 1.15rem; margin-bottom: 10px; }
-    .about p { color: #3d4452; font-size: 0.95rem; }
+    .about h2 { font-size: 1.15rem; margin: 26px 0 10px; }
+    .about h2:first-child { margin-top: 0; }
+    .about h3 { font-size: 1rem; margin: 18px 0 6px; color: #1f2430; }
+    .about p { color: #3d4452; font-size: 0.95rem; margin-bottom: 10px; }
+    .about a { color: #e3350d; }
 
     /* ===== Footer ===== */
     footer { padding: 20px 0 36px; text-align: center; font-size: 0.8rem; color: #8a92a3; }
@@ -302,7 +305,7 @@
       <div class="info-block" id="info-abilities"></div>
     </section>
 
-    <!-- ============ Crawler-visible description (NOT JS-rendered) ============ -->
+    <!-- ============ Crawler-visible content (NOT JS-rendered) ============ -->
     <section class="about wrap">
       <h2>About Random Pokemon Generator</h2>
       <p>Random Pokemon Generator is a free tool that gives you a random Pokemon with a single click. It draws from all
@@ -315,6 +318,86 @@
       any phone, tablet, or computer right in your browser. Use it for surprise Pokemon challenges, nuzlocke encounters,
       drawing prompts, or just to discover a Pokemon you have never met. Every click is a fresh random encounter, so
       keep going until you find your favorite.</p>
+      <p>Unlike a generator that only shuffles a handful of famous Pokemon, this picker treats the entire National Dex as
+      the pool, so the result is never predictable and rarely a repeat. The interface is deliberately minimal: one button,
+      a few optional filters, and no clutter between you and your next Pokemon.</p>
+
+      <h2>How the Random Pokemon Generator Works</h2>
+      <p>The generator picks a Pokemon the way a shuffled deck does — completely at random. When you press
+      <strong>Generate Random Pokemon</strong>, the page chooses one number between 1 and 1025 and instantly shows that
+      Pokemon's official artwork from the PokeAPI CDN. The name and elemental types arrive a moment later and appear as
+      color-coded tags beneath the image.</p>
+      <p>Nothing is collected and no account is created. Each click is independent, so true randomness is the whole
+      point: generate a hundred times and you might meet a hundred different Pokemon — or run into the same one twice,
+      which is exactly what makes it fun. If the name service is slow, the artwork still appears immediately, and the
+      Pokemon's number is shown so you always know who you drew.</p>
+
+      <h2>Filter by Type and Generation</h2>
+      <p>Want a fire Pokemon, a Kanto starter, or something very specific? The filter chips above the generate button
+      narrow the pool before the pick happens. Two groups are available:</p>
+      <p><strong>Type</strong> — all 18 Pokemon types, from fire, water, and grass to fairy, dark, and dragon.<br />
+      <strong>Generation</strong> — the nine generations of Pokemon, from Gen 1 (Kanto, the original 151) through Gen 9
+      (Paldea).</p>
+      <p>Within a group, chips combine as a union: pick Fire and Dragon and the pool is every fire Pokemon plus every
+      dragon Pokemon. Across groups, the filter is an intersection: pick Fire plus Gen 1 and you get only Kanto fire
+      Pokemon — no dragon-types, no later generations. With no chips selected, the generator draws from the full 1025
+      like a plain random picker. Clear all chips anytime with the <em>Clear filters</em> link, which makes the tool
+      equally good for a free-for-all pick or a tightly scoped challenge.</p>
+
+      <h2>Every Pokemon, Every Generation</h2>
+      <p>The generator covers the full National Pokedex — Pokemon #1 Bulbasaur through #1025 Pecharunt. That is every
+      Pokemon introduced in the first nine generations, from the original 151 in Kanto to the Paldean additions in
+      Gen 9.</p>
+      <p>Each Pokemon appears with its official Game Freak artwork, the same high-resolution image used in the modern
+      games. The type tags use the standard Pokemon type colors, so a quick glance tells you a lot: a red Fire tag, a
+      blue Water tag, a purple Poison tag. Whether you are chasing a specific species, planning a nuzlocke team, or just
+      curious what number 700 is (Sylveon, as it happens), every click has a chance to surprise you.</p>
+
+      <h2>Why Use a Random Pokemon Picker?</h2>
+      <p>Choosing a Pokemon is usually the easy part — it is your favorite, the one you trained, or the one that looks
+      coolest. Choosing a random Pokemon is something else: it takes your biases out of the equation entirely.</p>
+      <p>Nuzlocke players use it to pick their first encounter, so every run feels different. Artists use it as a
+      drawing prompt, handing them a subject they would never have picked on their own. Streamers and YouTubers use it
+      for surprise content, and parents use it to give kids a fun, safe way to learn the Pokedex one click at a time.</p>
+      <p>There is also a simpler reason: discovery. With 1025 Pokemon in the pool, most people only know a fraction of
+      them. A random picker surfaces Pokemon you have seen but never thought about, and it does it fast enough to scan
+      dozens in a minute. Set a filter, press generate, and see what the National Dex throws at you.</p>
+
+      <h2>Frequently Asked Questions</h2>
+      <h3>Is this Pokemon generator really free?</h3>
+      <p>Yes — completely free, with no limits. There are no paywalls, no premium tier, and no cap on how many times
+      you can generate. The tool is a small static page that costs nothing to run, so it costs you nothing to use.</p>
+      <h3>Do I need to sign up or install anything?</h3>
+      <p>No. There is no signup, no account, and no app to install. Everything runs in your web browser — open the page
+      and start generating right away.</p>
+      <h3>How many Pokemon are included?</h3>
+      <p>All 1025 Pokemon from the nine mainline generations, from Bulbasaur and Pikachu through to Pecharunt. As the
+      National Dex grows, the full roster is always what the generator draws from.</p>
+      <h3>Can I filter by type or generation before generating?</h3>
+      <p>Yes. Tap any type chip (Fire, Water, Dragon, Fairy, and 14 more) or any generation chip (Gen 1 through Gen 9).
+      Chips within a group combine as a union, while type and generation combine as an intersection.</p>
+      <h3>What happens if no Pokemon matches my filters?</h3>
+      <p>The generator tells you immediately that no Pokemon match, so you can widen the selection. Some
+      type-and-generation combinations are simply empty — that is normal.</p>
+      <h3>Can I use this for a nuzlocke challenge?</h3>
+      <p>Absolutely, and many players do. Filter by the region you are playing, or leave the pool wide open for a true
+      surprise, and let the tool decide your first encounter.</p>
+      <h3>Does it work on my phone?</h3>
+      <p>Yes. The page is mobile-first, with large touch-friendly buttons and filter chips, and the official artwork
+      scales down cleanly on small screens.</p>
+      <h3>Are you affiliated with Nintendo or The Pokemon Company?</h3>
+      <p>No. This is an independent fan tool. Pokemon, Pokemon names, and artwork are trademarks of their respective
+      owners, and this site is not endorsed by or affiliated with Nintendo, Game Freak, or The Pokemon Company.</p>
+      <h3>Where does the data come from?</h3>
+      <p>Pokemon names, types, and artwork come from the public <a href="https://pokeapi.co" target="_blank"
+      rel="noopener">PokeAPI</a>, a free, community-maintained API. The generator loads data from it on demand, so you
+      always get current and accurate information.</p>
+      <h3>Are shiny Pokemon included?</h3>
+      <p>No. The tool shows each Pokemon's standard official artwork, not its shiny form. Shiny variants are a separate,
+      much rarer lookup and are outside the scope of this generator.</p>
+      <h3>Do my filters reset when I refresh the page?</h3>
+      <p>Yes. The page stores nothing and tracks nothing, so filters and the counter reset to a clean state on every
+      visit. That keeps it fast, private, and predictable — the same experience for everyone.</p>
     </section>
   </main>
 
