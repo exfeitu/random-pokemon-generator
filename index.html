@@ -11,7 +11,7 @@
   <title>Random Pokemon Generator - Free Random Pokemon Picker</title>
   <meta name="description" content="Free random Pokemon generator. Pick from all 1025 Pokemon with Pokedex entry, moves, base stats, and card download. Filter by type or generation. No signup." />
 
-  <!-- ============ SEO: Canonical (placeholder, replace after deploy) ============ -->
+  <!-- ============ SEO: Canonical ============ -->
   <link rel="canonical" href="https://random-pokemon-generator-kappa.vercel.app/" />
 
   <!-- ============ SEO: Open Graph ============ -->
@@ -145,7 +145,7 @@
       font-size: 1.05rem;
       font-weight: 700;
       color: #fff;
-      background: #e3350d; /* pokeball red */
+      background: #d8320c; /* accessible pokeball red */
       border: 0;
       border-radius: 14px;
       cursor: pointer;
@@ -214,7 +214,7 @@
       padding: 4px 10px;
       border-radius: 999px;
     }
-    .move-chip b { color: #e3350d; font-weight: 700; margin-right: 4px; }
+    .move-chip b { color: #d8320c; font-weight: 700; margin-right: 4px; }
     .abil-line { display: flex; flex-wrap: wrap; gap: 6px; }
     .abil-chip {
       font-size: 0.78rem;
@@ -225,7 +225,7 @@
       padding: 4px 10px;
       border-radius: 999px;
     }
-    .hidden-tag { font-size: 0.6rem; color: #e3350d; font-weight: 700; margin-left: 5px; text-transform: uppercase; }
+    .hidden-tag { font-size: 0.6rem; color: #d8320c; font-weight: 700; margin-left: 5px; text-transform: uppercase; }
     .measure-line { font-size: 0.9rem; font-weight: 600; color: #1f2430; }
     .measure-line span { color: #6b7384; font-weight: 400; padding: 0 4px; }
 
@@ -257,13 +257,17 @@
       transition: transform 0.06s ease, background 0.12s ease, color 0.12s ease;
     }
     .chip:active { transform: scale(0.95); }
-    .type-chip.selected { background: var(--chip-color, #999); border-color: var(--chip-color, #999); color: #fff; }
+    .type-chip.selected {
+      background: var(--chip-color, #999);
+      border-color: var(--chip-color, #999);
+      color: var(--chip-text, #1f2430);
+    }
     .gen-chip.selected { background: #1f2430; border-color: #1f2430; color: #fff; }
     .clear-btn {
       display: inline-block;
       margin-top: 8px;
       font-size: 0.75rem;
-      color: #e3350d;
+      color: #d8320c;
       background: none;
       border: 0;
       padding: 2px 4px;
@@ -277,10 +281,15 @@
     .about h2:first-child { margin-top: 0; }
     .about h3 { font-size: 1rem; margin: 18px 0 6px; color: #1f2430; }
     .about p { color: #3d4452; font-size: 0.95rem; margin-bottom: 10px; }
-    .about a { color: #e3350d; }
+    .about a { color: #d8320c; }
 
     /* ===== Footer ===== */
-    footer { padding: 20px 0 36px; text-align: center; font-size: 0.8rem; color: #8a92a3; }
+    footer { padding: 20px 0 36px; text-align: center; font-size: 0.8rem; color: #626b7b; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #pokemon-image { animation: none; }
+      #generate-btn, .download-btn, .chip { transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -298,18 +307,18 @@
         <!-- Official artwork, 200x200, direct CDN link. src set by JS on load. -->
         <img id="pokemon-image" width="200" height="200" alt="A random Pokemon will appear here" />
       </div>
-      <div id="pokemon-name"></div>
+      <h2 id="pokemon-name" role="status" aria-live="polite" aria-atomic="true"></h2>
       <div id="pokemon-types" aria-label="Type tags"></div>
 
       <!-- ===== Optional filters: type + generation, multi-select (union) ===== -->
       <section class="filters" aria-label="Pokemon filters">
         <div class="filter-row">
-          <span class="filter-label">Filter by type</span>
-          <div class="chips" id="type-chips"></div>
+          <span class="filter-label" id="type-filter-label">Filter by type</span>
+          <div class="chips" id="type-chips" role="group" aria-labelledby="type-filter-label"></div>
         </div>
         <div class="filter-row">
-          <span class="filter-label">Filter by generation</span>
-          <div class="chips" id="gen-chips"></div>
+          <span class="filter-label" id="gen-filter-label">Filter by generation</span>
+          <div class="chips" id="gen-chips" role="group" aria-labelledby="gen-filter-label"></div>
         </div>
         <button id="clear-filters" type="button" class="clear-btn" hidden>Clear filters</button>
       </section>
@@ -482,6 +491,7 @@
 
       var count = 0;   // Pokemon generated on this page visit
       var currentPokemon = null;   // info of the displayed Pokemon (drives the info card + download)
+      var latestRequest = 0;   // prevents stale API responses from replacing a newer result
 
       // ----- Filter state (type + generation, multi-select union) -----
       var selectedTypes = [];   // e.g. ["fire", "water"]
@@ -489,9 +499,33 @@
       var typeCache = {};       // type name -> cached Pokemon id list
       var genCache = {};        // gen number -> cached Pokemon id list
 
-      // Uppercase first letter: "charizard" -> "Charizard"
+      // Turn an API slug into readable text: "solar-beam" -> "Solar Beam"
       function cap(str) {
-        return str.charAt(0).toUpperCase() + str.slice(1);
+        return String(str).split("-").map(function (part) {
+          return part.charAt(0).toUpperCase() + part.slice(1);
+        }).join(" ");
+      }
+
+      // Prefer the official localized species name (punctuation and accents included)
+      function speciesName(species, lang) {
+        var match = species.names.find(function (entry) { return entry.language.name === lang; });
+        return match ? match.name : "";
+      }
+
+      // Choose whichever of the two text colors has stronger contrast on a type color
+      function typeTextColor(hex) {
+        function luminance(color) {
+          var channels = color.slice(1).match(/.{2}/g).map(function (part) {
+            var value = parseInt(part, 16) / 255;
+            return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+          });
+          return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+        }
+        var bg = luminance(hex);
+        var dark = luminance("#1f2430");
+        var whiteContrast = 1.05 / (bg + 0.05);
+        var darkContrast = (bg + 0.05) / (dark + 0.05);
+        return whiteContrast >= darkContrast ? "#ffffff" : "#1f2430";
       }
 
       // Pull the Pokemon id out of an API url: ".../pokemon/4/" -> 4
@@ -567,7 +601,8 @@
         return Promise.all(types.map(function (name) {
           if (!typeCache[name]) {
             typeCache[name] = fetchJson("https://pokeapi.co/api/v2/type/" + name)
-              .then(function (d) { return d.pokemon.map(function (p) { return idFromUrl(p.pokemon.url); }); });
+              .then(function (d) { return d.pokemon.map(function (p) { return idFromUrl(p.pokemon.url); }); })
+              .catch(function (error) { delete typeCache[name]; throw error; });
           }
           return typeCache[name];
         })).then(unionLists);
@@ -578,7 +613,8 @@
         return Promise.all(gens.map(function (n) {
           if (!genCache[n]) {
             genCache[n] = fetchJson("https://pokeapi.co/api/v2/generation/" + n)
-              .then(function (d) { return d.pokemon_species.map(function (s) { return idFromUrl(s.url); }); });
+              .then(function (d) { return d.pokemon_species.map(function (s) { return idFromUrl(s.url); }); })
+              .catch(function (error) { delete genCache[n]; throw error; });
           }
           return genCache[n];
         })).then(unionLists);
@@ -592,9 +628,9 @@
         var total = stats.reduce(function (sum, s) { return sum + s.value; }, 0);
         return {
           id: data.id,
-          name: cap(data.name),
+          name: speciesName(species, "en") || cap(data.name),
           types: data.types.map(function (t) { return t.type.name; }),
-          accent: TYPE_COLORS[data.types[0] && data.types[0].type.name] || "#e3350d",
+          accent: TYPE_COLORS[data.types[0] && data.types[0].type.name] || "#d8320c",
           flavorZh: flavorZh,
           flavorEn: flavorEn,
           stats: stats,
@@ -653,7 +689,9 @@
       }
 
       // Render a Pokemon once its id is known
-      function renderPokemon(id) {
+      function renderPokemon(id, requestId) {
+        if (requestId !== latestRequest) return;
+
         // 1. Show official artwork immediately — direct CDN link, no API needed
         image.src = ARTWORK.replace("{id}", id);
         image.alt = "Official artwork of Pokemon #" + id;
@@ -669,20 +707,25 @@
           fetchJson(SPECIES.replace("{id}", id))
         ])
           .then(function (res) {
+            if (requestId !== latestRequest) return;
             var data = res[0], species = res[1];
-            nameEl.textContent = cap(data.name);
+            currentPokemon = buildInfo(data, species);
+            nameEl.textContent = currentPokemon.name;
+            image.alt = "Official artwork of " + currentPokemon.name;
             typesEl.innerHTML = data.types.map(function (t) {
               var key = t.type.name;
               var color = TYPE_COLORS[key] || "#999999";   // fallback grey for any unknown type
-              return '<span class="type-tag" style="background:' + color + '">' + cap(key) + "</span>";
+              return '<span class="type-tag" style="background:' + color + ";color:" + typeTextColor(color) + '">' + cap(key) + "</span>";
             }).join("");
-            currentPokemon = buildInfo(data, species);
             renderInfo(currentPokemon);
             dlBtn.disabled = false;
+            btn.removeAttribute("aria-busy");
           })
           .catch(function () {
+            if (requestId !== latestRequest) return;
             // Network/API hiccup: keep the image, label by number instead of blank
             nameEl.textContent = "Pokemon #" + id;
+            btn.removeAttribute("aria-busy");
           });
 
         // 4. Update counter + button label after the first generation
@@ -693,31 +736,37 @@
 
       // Choose a random Pokemon respecting the active filters, then render it
       function generate() {
+        var requestId = ++latestRequest;
         var jobs = [];
+        btn.setAttribute("aria-busy", "true");
         if (selectedTypes.length) jobs.push(idsForTypes(selectedTypes));
         if (selectedGens.length) jobs.push(idsForGens(selectedGens));
 
         // No filters: same instant behavior as before (image first, no extra fetch)
         if (!jobs.length) {
-          renderPokemon(Math.floor(Math.random() * TOTAL_POKEMON) + 1);
+          renderPokemon(Math.floor(Math.random() * TOTAL_POKEMON) + 1, requestId);
           return;
         }
 
         Promise.all(jobs)
           .then(function (pools) {
+            if (requestId !== latestRequest) return;
             var ids = intersect(pools[0], pools[1]);
             if (!ids.length) {
               // No species matches the combination of filters
               nameEl.textContent = "No Pokemon match those filters.";
               typesEl.innerHTML = "";
               clearInfo();
+              btn.removeAttribute("aria-busy");
               return;
             }
-            renderPokemon(ids[Math.floor(Math.random() * ids.length)]);
+            renderPokemon(ids[Math.floor(Math.random() * ids.length)], requestId);
           })
           .catch(function () {
+            if (requestId !== latestRequest) return;
             nameEl.textContent = "Could not load data — check connection and tap again.";
             clearInfo();
+            btn.removeAttribute("aria-busy");
           });
       }
 
@@ -766,6 +815,7 @@
         chip.className = "chip type-chip";
         chip.dataset.type = name;
         chip.style.setProperty("--chip-color", TYPE_COLORS[name]);
+        chip.style.setProperty("--chip-text", typeTextColor(TYPE_COLORS[name]));
         chip.textContent = cap(name);
         chip.addEventListener("click", function () { toggleType(name); });
         syncChip(chip, selectedTypes, name);
@@ -867,7 +917,7 @@
           ctx.font = "600 20px -apple-system, sans-serif";
           var w = ctx.measureText(cap(t)).width + 24;
           roundedRect(ctx, tx, y, w, 32, 16, TYPE_COLORS[t] || "#999999");
-          ctx.fillStyle = "#fff";
+          ctx.fillStyle = typeTextColor(TYPE_COLORS[t] || "#999999");
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(cap(t), tx + w / 2, y + 17);
@@ -959,7 +1009,7 @@
         // footer URL
         ctx.textAlign = "center";
         ctx.font = "600 19px -apple-system, sans-serif";
-        ctx.fillStyle = "#b3bac7";
+        ctx.fillStyle = "#6b7384";
         ctx.fillText("random-pokemon-generator-kappa.vercel.app", cx, y + 16);
         y += 40;
         return y;
@@ -981,12 +1031,15 @@
         var originalLabel = dlBtn.textContent;
         dlBtn.textContent = "Preparing card...";
         var info = currentPokemon;
+        var artwork = new Image();
+        artwork.crossOrigin = "anonymous";
+        artwork.src = ARTWORK.replace("{id}", info.id);
 
-        waitImage(image, 2500).then(function () {
+        waitImage(artwork, 2500).then(function () {
           // Measure pass on a throwaway tall canvas, then draw for real at that height
           var probe = document.createElement("canvas");
           probe.width = 640; probe.height = 1600;
-          var used = layoutCard(probe.getContext("2d"), image, info);
+          var used = layoutCard(probe.getContext("2d"), artwork, info);
 
           var canvas = document.createElement("canvas");
           canvas.width = 640;
@@ -994,7 +1047,7 @@
           var ctx = canvas.getContext("2d");
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, canvas.width, canvas.height);
-          layoutCard(ctx, image, info);
+          layoutCard(ctx, artwork, info);
 
           function triggerDownload(dataUrlOrBlob, useBlob) {
             var a = document.createElement("a");
