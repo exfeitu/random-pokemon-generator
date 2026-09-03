@@ -8,16 +8,16 @@
   <meta name="google-site-verification" content="7BSaIHDwnyE54rrnIUeaseV_YgzuxRlDK0zda5iOcos" />
 
   <!-- ============ SEO: Title & Description ============ -->
-  <title>Random Pokemon Generator - Free Random Pokemon Picker</title>
-  <meta name="description" content="Free random Pokemon generator. Pick from all 1025 Pokemon with Pokedex entry, moves, base stats, and card download. Filter by type or generation. No signup." />
+  <title>Random Pokemon Generator - Free Picker by Type &amp; Gen</title>
+  <meta name="description" content="Free random Pokemon generator for all 1,025 Pokemon. Filter by type or generation, view Pokedex details, stats and moves, then download a card. No signup." />
 
   <!-- ============ SEO: Canonical ============ -->
   <link rel="canonical" href="https://random-pokemon-generator-kappa.vercel.app/" />
 
   <!-- ============ SEO: Open Graph ============ -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Random Pokemon Generator - Free Random Pokemon Picker" />
-  <meta property="og:description" content="Free random Pokemon generator. Pick from all 1025 Pokemon with official artwork, Pokedex entry, moves, base stats and abilities. Filter by type or generation, and download your result as a PNG card. No signup, works on mobile." />
+  <meta property="og:title" content="Random Pokemon Generator - Free Picker by Type &amp; Gen" />
+  <meta property="og:description" content="Pick from all 1,025 Pokemon with this free random Pokemon generator. Filter by type or generation, explore each result, and download a Pokemon card." />
   <meta property="og:url" content="https://random-pokemon-generator-kappa.vercel.app/" />
   <meta property="og:image" content="https://random-pokemon-generator-kappa.vercel.app/og-image.png" />
   <meta property="og:image:width" content="1200" />
@@ -34,7 +34,7 @@
     "@type": "WebApplication",
     "name": "Random Pokemon Generator",
     "url": "https://random-pokemon-generator-kappa.vercel.app/",
-    "description": "Free instant tool that generates a random Pokemon with official artwork, name, types, Pokedex description, level-up moves, base stats and abilities, with optional type and generation filters and PNG card download.",
+    "description": "Free random Pokemon generator for all 1,025 Pokemon, with type and generation filters, Pokedex details, stats, moves, abilities, and PNG card downloads.",
     "applicationCategory": "GameApplication",
     "operatingSystem": "Any",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -67,6 +67,16 @@
     header { padding: 40px 0 8px; text-align: center; }
     h1 { font-size: 1.6rem; line-height: 1.25; letter-spacing: -0.02em; }
     header p { margin-top: 6px; color: #5a6272; font-size: 0.95rem; }
+    .page-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 14px;
+      margin-top: 14px;
+      font-size: 0.84rem;
+    }
+    .page-nav a { color: #4c5668; text-decoration: none; }
+    .page-nav a:hover, .page-nav a:focus-visible { color: #d8320c; text-decoration: underline; }
 
     /* ===== Main tool card ===== */
     main { flex: 1; }
@@ -285,6 +295,8 @@
 
     /* ===== Footer ===== */
     footer { padding: 20px 0 36px; text-align: center; font-size: 0.8rem; color: #626b7b; }
+    footer a { color: inherit; }
+    footer a:hover, footer a:focus-visible { color: #d8320c; }
 
     @media (prefers-reduced-motion: reduce) {
       #pokemon-image { animation: none; }
@@ -293,16 +305,22 @@
   </style>
 </head>
 <body>
-  <!-- ============ Header: brand + H1 with exact keyword ============ -->
+  <!-- ============ Header: primary topic + internal section navigation ============ -->
   <header class="wrap">
-    <h1>Random Pokemon Generator</h1>
-    <p>Click once to meet a random Pokemon — instantly.</p>
+    <h1>Free Random Pokemon Generator</h1>
+    <p>Generate a random Pokemon from all 1,025 species, then filter by type or generation.</p>
+    <nav class="page-nav" aria-label="Page sections">
+      <a href="#generator">Generator</a>
+      <a href="#filters">Filters</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#faq">FAQ</a>
+    </nav>
   </header>
 
   <!-- ============ Main: the tool ============ -->
   <main>
     <div class="cards-row">
-    <section class="card" aria-labelledby="pokemon-name">
+    <section class="card" id="generator" aria-labelledby="pokemon-name">
       <div class="stage">
         <!-- Official artwork, 200x200, direct CDN link. src set by JS on load. -->
         <img id="pokemon-image" width="200" height="200" alt="A random Pokemon will appear here" />
@@ -311,7 +329,7 @@
       <div id="pokemon-types" aria-label="Type tags"></div>
 
       <!-- ===== Optional filters: type + generation, multi-select (union) ===== -->
-      <section class="filters" aria-label="Pokemon filters">
+      <section class="filters" id="filters" aria-label="Pokemon filters">
         <div class="filter-row">
           <span class="filter-label" id="type-filter-label">Filter by type</span>
           <div class="chips" id="type-chips" role="group" aria-labelledby="type-filter-label"></div>
@@ -342,53 +360,53 @@
 
     <!-- ============ Crawler-visible content (NOT JS-rendered) ============ -->
     <section class="about wrap">
-      <h2>About Random Pokemon Generator</h2>
-      <p>Random Pokemon Generator is a free tool that gives you a random Pokemon with a single click. It draws from all
-      1025 Pokemon across the first nine generations, showing the official artwork, the Pokemon name, and its elemental
-      types in color-coded tags. Each Pokemon also comes with its full profile: a Pokedex entry in Chinese and English,
-      its level-up moves, base stats, abilities, and height and weight. Want to save the result? Press
-      <strong>Download Pokemon Card</strong> to export everything as a shareable PNG image. Prefer a type or a generation?
-      Tap the type and generation chips above before generating to pull from that pool instead. Press
-      <strong>Generate Random Pokemon</strong> and a brand-new Pokemon appears instantly — no signup and no limits. It works on
-      any phone, tablet, or computer right in your browser. Use it for surprise Pokemon challenges, nuzlocke encounters,
-      drawing prompts, or just to discover a Pokemon you have never met. Every click is a fresh random encounter, so
-      keep going until you find your favorite.</p>
-      <p>Unlike a generator that only shuffles a handful of famous Pokemon, this picker treats the entire National Dex as
-      the pool, so the result is never predictable and rarely a repeat. The interface is deliberately minimal: one button,
-      a few optional filters, and no clutter between you and your next Pokemon.</p>
+      <h2>About This Random Pokemon Generator</h2>
+      <p>Use this free random Pokemon generator to pick one species from all 1,025 Pokemon in a single click. Every result
+      includes official artwork, the Pokemon's name and type, English and Chinese Pokedex entries, level-up moves, base
+      stats, abilities, height, and weight. If you want a narrower random pick, select one or more type or generation
+      filters before generating. When you find a result you like, choose <strong>Download Pokemon Card</strong> to save a
+      shareable PNG. There is no signup, installation, or generation limit; the tool runs directly in any modern browser
+      on a phone, tablet, or computer.</p>
+      <p>Start with the <a href="#generator">random Pokemon generator</a> for a completely open draw, or use the
+      <a href="#filters">type and generation filters</a> to build a specific pool. The random picker works well for
+      Nuzlocke encounters, team-building challenges, drawing prompts, classroom games, stream ideas, or simply discovering
+      a Pokemon you have overlooked. Unlike tools that shuffle only a small set of popular characters, this generator
+      covers the complete Generation 1–9 National Pokedex. Its interface stays intentionally simple: choose your options,
+      press <strong>Generate Random Pokemon</strong>, and get a new result without menus or distractions. Read
+      <a href="#how-it-works">how the random selection works</a> if you want to understand how each eligible Pokemon is
+      picked.</p>
 
-      <h2>How the Random Pokemon Generator Works</h2>
-      <p>The generator picks a Pokemon the way a shuffled deck does — completely at random. When you press
-      <strong>Generate Random Pokemon</strong>, the page chooses one number between 1 and 1025 and instantly shows that
-      Pokemon's official artwork from the PokeAPI CDN. The name and elemental types arrive a moment later and appear as
-      color-coded tags beneath the image.</p>
-      <p>Nothing is collected and no account is created. Each click is independent, so true randomness is the whole
-      point: generate a hundred times and you might meet a hundred different Pokemon — or run into the same one twice,
-      which is exactly what makes it fun. If the name service is slow, the artwork still appears immediately, and the
-      Pokemon's number is shown so you always know who you drew.</p>
+      <h2 id="how-it-works">How the Random Pokemon Generator Works</h2>
+      <p>When you press <strong>Generate Random Pokemon</strong>, the tool builds an eligible pool from your current filters
+      and chooses one entry at random. With no filters selected, every Pokemon from #1 Bulbasaur through #1025 Pecharunt
+      can appear. The official artwork loads first; the name, color-coded types, Pokedex entry, stats, moves, and abilities
+      follow from PokeAPI.</p>
+      <p>Each click is independent, so every eligible Pokemon has the same chance on each draw. You may meet many different
+      species in a row or see the same one twice. Nothing is collected and no account is created. If a data request is
+      slow, the artwork still appears immediately and the National Pokedex number identifies the result while the details
+      load.</p>
 
-      <h2>Filter by Type and Generation</h2>
-      <p>Want a fire Pokemon, a Kanto starter, or something very specific? The filter chips above the generate button
-      narrow the pool before the pick happens. Two groups are available:</p>
+      <h2>Filter Random Pokemon by Type and Generation</h2>
+      <p>Use the filters when you want a Fire Pokemon, a Kanto species, or another focused random result. The chips above
+      the generate button narrow the eligible pool before the pick happens. Two groups are available:</p>
       <p><strong>Type</strong> — all 18 Pokemon types, from fire, water, and grass to fairy, dark, and dragon.<br />
       <strong>Generation</strong> — the nine generations of Pokemon, from Gen 1 (Kanto, the original 151) through Gen 9
       (Paldea).</p>
-      <p>Within a group, chips combine as a union: pick Fire and Dragon and the pool is every fire Pokemon plus every
-      dragon Pokemon. Across groups, the filter is an intersection: pick Fire plus Gen 1 and you get only Kanto fire
-      Pokemon — no dragon-types, no later generations. With no chips selected, the generator draws from the full 1025
-      like a plain random picker. Clear all chips anytime with the <em>Clear filters</em> link, which makes the tool
-      equally good for a free-for-all pick or a tightly scoped challenge.</p>
+      <p>Within one group, selections combine: choose Fire and Dragon to include every Pokemon with either type. Across
+      groups, the filters overlap: choose Fire and Gen 1 to include only Fire Pokemon introduced in Kanto. With no chips
+      selected, the generator draws from all 1,025 Pokemon. Use <em>Clear filters</em> at any time to return to the full
+      National Pokedex pool.</p>
 
-      <h2>Every Pokemon, Every Generation</h2>
+      <h2>Every Pokemon from Every Generation</h2>
       <p>The generator covers the full National Pokedex — Pokemon #1 Bulbasaur through #1025 Pecharunt. That is every
       Pokemon introduced in the first nine generations, from the original 151 in Kanto to the Paldean additions in
       Gen 9.</p>
-      <p>Each Pokemon appears with its official Game Freak artwork, the same high-resolution image used in the modern
-      games. The type tags use the standard Pokemon type colors, so a quick glance tells you a lot: a red Fire tag, a
-      blue Water tag, a purple Poison tag. Whether you are chasing a specific species, planning a nuzlocke team, or just
-      curious what number 700 is (Sylveon, as it happens), every click has a chance to surprise you.</p>
+      <p>Each Pokemon appears with official artwork served through PokeAPI. The type tags use familiar Pokemon type
+      colors, so a quick glance tells you a lot: a red Fire tag, a blue Water tag, or a purple Poison tag. Whether you are
+      chasing a specific species, planning a Nuzlocke team, or just curious what number 700 is (Sylveon, as it happens),
+      every click has a chance to surprise you.</p>
 
-      <h2>Why Use a Random Pokemon Picker?</h2>
+      <h2>Random Pokemon Picker Ideas</h2>
       <p>Choosing a Pokemon is usually the easy part — it is your favorite, the one you trained, or the one that looks
       coolest. Choosing a random Pokemon is something else: it takes your biases out of the equation entirely.</p>
       <p>Nuzlocke players use it to pick their first encounter, so every run feels different. Artists use it as a
@@ -398,7 +416,7 @@
       them. A random picker surfaces Pokemon you have seen but never thought about, and it does it fast enough to scan
       dozens in a minute. Set a filter, press generate, and see what the National Dex throws at you.</p>
 
-      <h2>Frequently Asked Questions</h2>
+      <h2 id="faq">Random Pokemon Generator FAQ</h2>
       <h3>Is this Pokemon generator really free?</h3>
       <p>Yes — completely free, with no limits. There are no paywalls, no premium tier, and no cap on how many times
       you can generate. The tool is a small static page that costs nothing to run, so it costs you nothing to use.</p>
@@ -406,8 +424,8 @@
       <p>No. There is no signup, no account, and no app to install. Everything runs in your web browser — open the page
       and start generating right away.</p>
       <h3>How many Pokemon are included?</h3>
-      <p>All 1025 Pokemon from the nine mainline generations, from Bulbasaur and Pikachu through to Pecharunt. As the
-      National Dex grows, the full roster is always what the generator draws from.</p>
+      <p>The current pool includes all 1,025 Pokemon from the first nine mainline generations, from Bulbasaur and Pikachu
+      through Pecharunt. The generator draws from that complete Generation 1–9 National Pokedex.</p>
       <h3>Can I filter by type or generation before generating?</h3>
       <p>Yes. Tap any type chip (Fire, Water, Dragon, Fairy, and 14 more) or any generation chip (Gen 1 through Gen 9).
       Chips within a group combine as a union, while type and generation combine as an intersection.</p>
@@ -426,7 +444,7 @@
       <h3>Where does the data come from?</h3>
       <p>Pokemon names, types, and artwork come from the public <a href="https://pokeapi.co" target="_blank"
       rel="noopener">PokeAPI</a>, a free, community-maintained API. The generator loads data from it on demand, so you
-      always get current and accurate information.</p>
+      receive the corresponding Pokedex information when a result is generated.</p>
       <h3>Are shiny Pokemon included?</h3>
       <p>No. The tool shows each Pokemon's standard official artwork, not its shiny form. Shiny variants are a separate,
       much rarer lookup and are outside the scope of this generator.</p>
@@ -438,7 +456,8 @@
 
   <!-- ============ Footer ============ -->
   <footer class="wrap">
-    <p>Random Pokemon Generator — a free, instant Pokemon picker. Not affiliated with Nintendo or The Pokemon Company.</p>
+    <p><a href="#generator">Random Pokemon Generator</a> — a free, instant Pokemon picker. Not affiliated with Nintendo
+    or The Pokemon Company.</p>
   </footer>
 
   <!-- ============ Inline script (single-file, no dependencies) ============ -->
