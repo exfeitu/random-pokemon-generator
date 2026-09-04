@@ -172,8 +172,18 @@
     }
 
     /* ===== Info card: description / stats / moves / abilities + download ===== */
-    .info-card { display: none; text-align: left; padding: 24px 20px; }
-    .info-card.visible { display: block; }
+    .info-card { display: block; min-height: 560px; text-align: left; padding: 24px 20px; }
+    .info-placeholder { color: #7a8291; font-size: 0.9rem; }
+    .placeholder-lines span {
+      display: block;
+      width: 100%;
+      height: 10px;
+      margin: 10px 0;
+      border-radius: 999px;
+      background: #eef1f7;
+    }
+    .placeholder-lines span:nth-child(2) { width: 82%; }
+    .placeholder-lines span:nth-child(3) { width: 64%; }
     .download-btn {
       display: flex;
       align-items: center;
@@ -347,14 +357,26 @@
     </section>
 
     <!-- ============ Info card: description / stats / moves / abilities + download ============ -->
-    <section class="card info-card" id="info-card" aria-label="Pokemon details" hidden>
+    <section class="card info-card" id="info-card" aria-label="Pokemon details" aria-busy="true">
       <button id="download-btn" type="button" class="download-btn" disabled>
         <span class="dl-icon" aria-hidden="true">&#8681;</span> Download Pokemon Card
       </button>
-      <div class="info-block" id="info-desc"></div>
-      <div class="info-block" id="info-stats"></div>
-      <div class="info-block" id="info-moves"></div>
-      <div class="info-block" id="info-abilities"></div>
+      <div class="info-block" id="info-desc">
+        <h3>Pokedex</h3>
+        <p class="info-placeholder">Generating Pokemon details...</p>
+      </div>
+      <div class="info-block" id="info-stats">
+        <h3>Base Stats</h3>
+        <div class="placeholder-lines" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+      <div class="info-block" id="info-moves">
+        <h3>Moves</h3>
+        <div class="placeholder-lines" aria-hidden="true"><span></span><span></span></div>
+      </div>
+      <div class="info-block" id="info-abilities">
+        <h3>Abilities</h3>
+        <div class="placeholder-lines" aria-hidden="true"><span></span><span></span></div>
+      </div>
     </section>
     </div>
 
@@ -470,6 +492,9 @@
       var ARTWORK = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{id}.png";
       var API = "https://pokeapi.co/api/v2/pokemon/{id}";
       var SPECIES = "https://pokeapi.co/api/v2/pokemon-species/{id}";
+      var DETAIL_CACHE_LIMIT = 12;          // resolved or in-flight Pokemon detail requests
+      var ARTWORK_CACHE_LIMIT = 6;          // warmed images kept alive for browser reuse
+      var PREFETCH_QUEUE_SIZE = 1;          // one-step lookahead keeps repeat clicks fast with little wasted data
 
       // 18 Pokemon type colors (official palette)
       var TYPE_COLORS = {
@@ -517,6 +542,11 @@
       var selectedGens = [];    // e.g. ["1", "3"]
       var typeCache = {};       // type name -> cached Pokemon id list
       var genCache = {};        // gen number -> cached Pokemon id list
+      var detailCache = new Map();
+      var artworkCache = new Map();
+      var prefetchQueue = [];
+      var prefetchVersion = 0;
+      var prefetchHandle = null;
 
       // Turn an API slug into readable text: "solar-beam" -> "Solar Beam"
       function cap(str) {
@@ -558,6 +588,54 @@
           if (!res.ok) throw new Error("API error");
           return res.json();
         });
+      }
+
+      // Small insertion-ordered LRU: refresh hits and evict the oldest key at the limit
+      function cacheSet(cache, key, value, limit) {
+        if (cache.has(key)) cache.delete(key);
+        cache.set(key, value);
+        while (cache.size > limit) cache.delete(cache.keys().next().value);
+      }
+
+      // Share both in-flight and completed detail requests; failures are never retained
+      function loadPokemonInfo(id) {
+        if (detailCache.has(id)) {
+          var cached = detailCache.get(id);
+          cacheSet(detailCache, id, cached, DETAIL_CACHE_LIMIT);
+          return cached;
+        }
+
+        var request = Promise.all([
+          fetchJson(API.replace("{id}", id)),
+          fetchJson(SPECIES.replace("{id}", id))
+        ]).then(function (res) {
+          return buildInfo(res[0], res[1]);
+        });
+
+        cacheSet(detailCache, id, request, DETAIL_CACHE_LIMIT);
+        request.catch(function () {
+          if (detailCache.get(id) === request) detailCache.delete(id);
+        });
+        return request;
+      }
+
+      function artworkUrl(id) {
+        return ARTWORK.replace("{id}", id);
+      }
+
+      // Starting an Image request here lets the visible image reuse the browser cache later
+      function warmArtwork(id) {
+        if (artworkCache.has(id)) {
+          var cached = artworkCache.get(id);
+          cacheSet(artworkCache, id, cached, ARTWORK_CACHE_LIMIT);
+          return cached;
+        }
+        var prefetched = new Image();
+        prefetched.crossOrigin = "anonymous";
+        prefetched.decoding = "async";
+        prefetched.src = artworkUrl(id);
+        cacheSet(artworkCache, id, prefetched, ARTWORK_CACHE_LIMIT);
+        return prefetched;
       }
 
       // Escape text for safe insertion into innerHTML
@@ -615,6 +693,80 @@
         return Object.keys(keep).map(Number);
       }
 
+      function filterSignature() {
+        return selectedTypes.slice().sort().join(",") + "|" + selectedGens.slice().sort().join(",");
+      }
+
+      function randomId(pool) {
+        return pool && pool.length
+          ? pool[Math.floor(Math.random() * pool.length)]
+          : Math.floor(Math.random() * TOTAL_POKEMON) + 1;
+      }
+
+      function cancelPrefetch() {
+        prefetchVersion++;
+        prefetchQueue = [];
+        if (prefetchHandle === null) return;
+        if (typeof cancelIdleCallback === "function") cancelIdleCallback(prefetchHandle);
+        else clearTimeout(prefetchHandle);
+        prefetchHandle = null;
+      }
+
+      function takePrefetched(signature) {
+        while (prefetchQueue.length) {
+          var item = prefetchQueue.shift();
+          if (item.signature === signature) return item;
+        }
+        return null;
+      }
+
+      function addPrefetchedResult(pool, signature) {
+        var id = randomId(pool);
+        var item = {
+          id: id,
+          pool: pool,
+          signature: signature,
+          promise: loadPokemonInfo(id)
+        };
+        prefetchQueue.push(item);
+        warmArtwork(id);
+        item.promise.catch(function () {
+          var index = prefetchQueue.indexOf(item);
+          if (index !== -1) prefetchQueue.splice(index, 1);
+        });
+      }
+
+      function canPrefetch() {
+        if (document.visibilityState === "hidden") return false;
+        var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (!connection) return true;
+        return !connection.saveData && connection.effectiveType !== "slow-2g" && connection.effectiveType !== "2g";
+      }
+
+      // Fill only after the visible result is ready, so prefetch never competes with it
+      function schedulePrefetch(pool, signature) {
+        if (signature !== filterSignature() || !canPrefetch()) return;
+        var queued = prefetchQueue.filter(function (item) { return item.signature === signature; }).length;
+        if (queued >= PREFETCH_QUEUE_SIZE || prefetchHandle !== null) return;
+        var version = prefetchVersion;
+
+        function fillQueue() {
+          prefetchHandle = null;
+          if (version !== prefetchVersion || signature !== filterSignature() || !canPrefetch()) return;
+          var count = prefetchQueue.filter(function (item) { return item.signature === signature; }).length;
+          while (count < PREFETCH_QUEUE_SIZE) {
+            addPrefetchedResult(pool, signature);
+            count++;
+          }
+        }
+
+        if (typeof requestIdleCallback === "function") {
+          prefetchHandle = requestIdleCallback(fillQueue, { timeout: 1200 });
+        } else {
+          prefetchHandle = setTimeout(fillQueue, 150);
+        }
+      }
+
       // All Pokemon ids of the selected types (cached, one fetch per type)
       function idsForTypes(types) {
         return Promise.all(types.map(function (name) {
@@ -663,9 +815,6 @@
 
       // Render the info blocks for the current Pokemon
       function renderInfo(info) {
-        infoCard.classList.add("visible");
-        infoCard.hidden = false;
-
         // Pokedex: Chinese first, then English (either may be absent)
         var desc = "";
         if (info.flavorZh) desc += '<p class="flavor-zh">' + esc(info.flavorZh) + "</p>";
@@ -699,63 +848,80 @@
           '<div class="measure-line">' + info.height.toFixed(1) + ' m <span>&middot;</span> ' + info.weight.toFixed(1) + " kg</div>";
       }
 
-      // Hide the info card and disable download (no current Pokemon)
-      function clearInfo() {
+      // Keep a stable details-card frame even when no Pokemon details are ready yet
+      function showInfoPlaceholder(message, isBusy) {
         currentPokemon = null;
-        infoCard.classList.remove("visible");
-        infoCard.hidden = true;
+        if (isBusy) infoCard.setAttribute("aria-busy", "true");
+        else infoCard.removeAttribute("aria-busy");
         dlBtn.disabled = true;
+        infoDesc.innerHTML = '<h3>Pokedex</h3><p class="info-placeholder">' + esc(message) + "</p>";
+        infoStats.innerHTML = '<h3>Base Stats</h3><div class="placeholder-lines" aria-hidden="true"><span></span><span></span><span></span></div>';
+        infoMoves.innerHTML = '<h3>Moves</h3><div class="placeholder-lines" aria-hidden="true"><span></span><span></span></div>';
+        infoAbil.innerHTML = '<h3>Abilities</h3><div class="placeholder-lines" aria-hidden="true"><span></span><span></span></div>';
       }
 
       // Render a Pokemon once its id is known
-      function renderPokemon(id, requestId) {
+      function renderPokemon(id, requestId, infoPromise, onReady) {
         if (requestId !== latestRequest) return;
+        var hadCurrentPokemon = currentPokemon !== null;
+        var nextArtwork = warmArtwork(id);
 
-        // 1. Show official artwork immediately — direct CDN link, no API needed
-        image.src = ARTWORK.replace("{id}", id);
-        image.alt = "Official artwork of Pokemon #" + id;
+        // Keep the complete previous result in place until its replacement is ready
+        if (hadCurrentPokemon) {
+          infoCard.setAttribute("aria-busy", "true");
+        } else {
+          image.src = nextArtwork.src;
+          image.alt = "Official artwork of Pokemon #" + id;
+          nameEl.textContent = "";
+          typesEl.innerHTML = "";
+          showInfoPlaceholder("Loading Pokemon details...", true);
+        }
 
-        // 2. Reset text + info card while the API responds
-        nameEl.textContent = "";
-        typesEl.innerHTML = "";
-        clearInfo();
-
-        // 3. Fetch name, types + full details from PokeAPI (pokemon + species in parallel)
-        Promise.all([
-          fetchJson(API.replace("{id}", id)),
-          fetchJson(SPECIES.replace("{id}", id))
-        ])
-          .then(function (res) {
+        // Reuse prefetched/cached details, then replace the visible result atomically
+        (infoPromise || loadPokemonInfo(id))
+          .then(function (info) {
             if (requestId !== latestRequest) return;
-            var data = res[0], species = res[1];
-            currentPokemon = buildInfo(data, species);
+            currentPokemon = info;
+            image.src = nextArtwork.src;
             nameEl.textContent = currentPokemon.name;
             image.alt = "Official artwork of " + currentPokemon.name;
-            typesEl.innerHTML = data.types.map(function (t) {
-              var key = t.type.name;
+            typesEl.innerHTML = currentPokemon.types.map(function (key) {
               var color = TYPE_COLORS[key] || "#999999";   // fallback grey for any unknown type
               return '<span class="type-tag" style="background:' + color + ";color:" + typeTextColor(color) + '">' + cap(key) + "</span>";
             }).join("");
             renderInfo(currentPokemon);
+            infoCard.removeAttribute("aria-busy");
             dlBtn.disabled = false;
             btn.removeAttribute("aria-busy");
+            if (onReady) onReady();
           })
           .catch(function () {
             if (requestId !== latestRequest) return;
-            // Network/API hiccup: keep the image, label by number instead of blank
-            nameEl.textContent = "Pokemon #" + id;
+            infoCard.removeAttribute("aria-busy");
+            // On the first load there is no previous result to preserve
+            if (!hadCurrentPokemon) nameEl.textContent = "Pokemon #" + id;
             btn.removeAttribute("aria-busy");
           });
 
-        // 4. Update counter + button label after the first generation
+        // Update counter + button label after the first generation
         count++;
         counterEl.textContent = count;
         btn.textContent = "Generate Another Pokemon";
       }
 
+      function chooseAndRender(pool, signature, requestId) {
+        var prefetched = takePrefetched(signature);
+        var id = prefetched ? prefetched.id : randomId(pool);
+        var infoPromise = prefetched ? prefetched.promise : null;
+        renderPokemon(id, requestId, infoPromise, function () {
+          schedulePrefetch(pool, signature);
+        });
+      }
+
       // Choose a random Pokemon respecting the active filters, then render it
       function generate() {
         var requestId = ++latestRequest;
+        var signature = filterSignature();
         var jobs = [];
         btn.setAttribute("aria-busy", "true");
         if (selectedTypes.length) jobs.push(idsForTypes(selectedTypes));
@@ -763,7 +929,7 @@
 
         // No filters: same instant behavior as before (image first, no extra fetch)
         if (!jobs.length) {
-          renderPokemon(Math.floor(Math.random() * TOTAL_POKEMON) + 1, requestId);
+          chooseAndRender(null, signature, requestId);
           return;
         }
 
@@ -775,16 +941,16 @@
               // No species matches the combination of filters
               nameEl.textContent = "No Pokemon match those filters.";
               typesEl.innerHTML = "";
-              clearInfo();
+              showInfoPlaceholder("Choose a different type or generation to see Pokemon details.", false);
               btn.removeAttribute("aria-busy");
               return;
             }
-            renderPokemon(ids[Math.floor(Math.random() * ids.length)], requestId);
+            chooseAndRender(ids, signature, requestId);
           })
           .catch(function () {
             if (requestId !== latestRequest) return;
             nameEl.textContent = "Could not load data — check connection and tap again.";
-            clearInfo();
+            showInfoPlaceholder("Pokemon details could not be loaded. Please try again.", false);
             btn.removeAttribute("aria-busy");
           });
       }
@@ -803,6 +969,7 @@
       function toggleType(name) {
         var i = selectedTypes.indexOf(name);
         if (i === -1) selectedTypes.push(name); else selectedTypes.splice(i, 1);
+        cancelPrefetch();
         typeChipsEl.querySelectorAll("[data-type]").forEach(function (c) { syncChip(c, selectedTypes, c.dataset.type); });
         syncClear();
       }
@@ -810,6 +977,7 @@
       function toggleGen(n) {
         var i = selectedGens.indexOf(n);
         if (i === -1) selectedGens.push(n); else selectedGens.splice(i, 1);
+        cancelPrefetch();
         genChipsEl.querySelectorAll("[data-gen]").forEach(function (c) { syncChip(c, selectedGens, c.dataset.gen); });
         syncClear();
       }
@@ -821,6 +989,7 @@
       function clearFilters() {
         selectedTypes = [];
         selectedGens = [];
+        cancelPrefetch();
         typeChipsEl.querySelectorAll("[data-type]").forEach(function (c) { syncChip(c, selectedTypes, c.dataset.type); });
         genChipsEl.querySelectorAll("[data-gen]").forEach(function (c) { syncChip(c, selectedGens, c.dataset.gen); });
         syncClear();
